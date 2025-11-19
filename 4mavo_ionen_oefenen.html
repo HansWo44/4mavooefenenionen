@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ionen oefenen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+    }
+
+    .app {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .controls label {
+      font-size: 0.95rem;
+    }
+
+    select, button {
+      font-size: 1rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: white;
+      cursor: pointer;
+    }
+
+    button {
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      filter: brightness(0.97);
+    }
+
+    .board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+    }
+
+    .column {
+      flex: 1 1 300px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      min-height: 200px;
+    }
+
+    .column h2 {
+      text-align: center;
+      font-size: 1.05rem;
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    #formulasContainer, #namesContainer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 80px;
+      min-height: 80px;
+      padding: 8px;
+      margin: 4px;
+      border-radius: 999px;
+      border: 2px solid #333;
+      background: #ffffff;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    .dropzone {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      margin: 4px 0;
+      border-radius: 8px;
+      border: 1px dashed #ccc;
+      background: #fafafa;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+
+    .dropzone.highlight {
+      border-color: #333;
+      background: #e8f0ff;
+    }
+
+    .name {
+      font-weight: 500;
+      font-size: 0.95rem;
+      margin-right: 6px;
+    }
+
+    .slot {
+      min-width: 90px;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px dashed #bbb;
+      font-style: italic;
+      font-size: 0.85rem;
+      padding: 0 6px;
+      box-sizing: border-box;
+    }
+
+    .slot.filled {
+      border-style: solid;
+      font-style: normal;
+    }
+
+    .dropzone.correct {
+      background: #d1ffd1;
+      border-color: #2e7d32;
+    }
+
+    .dropzone.incorrect {
+      background: #ffd1d1;
+      border-color: #c62828;
+    }
+
+    .feedback {
+      margin-top: 10px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    @media (max-width: 700px) {
+      .board {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Ionen oefenen</h1>
+
+  <div class="controls">
+    <label>
+      Soort ionen:
+      <select id="modeSelect">
+        <option value="all">Alle ionen</option>
+        <option value="simple">Enkelvoudige ionen</option>
+        <option value="complex">Samengestelde ionen</option>
+      </select>
+    </label>
+
+    <label>
+      Aantal paren:
+      <select id="countSelect">
+        <option>4</option>
+        <option>6</option>
+        <option selected>8</option>
+        <option>10</option>
+      </select>
+    </label>
+
+    <button id="newRoundBtn">Nieuwe oefening</button>
+    <button id="checkBtn">Controleer</button>
+  </div>
+
+  <div class="board">
+    <div class="column" id="formulasCol">
+      <h2>Formules (sleep mij)</h2>
+      <div id="formulasContainer"></div>
+    </div>
+
+    <div class="column" id="namesCol">
+      <h2>Namen</h2>
+      <div id="namesContainer"></div>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <p style="margin-top:16px;font-size:0.9rem;color:#555;">
+    Tip: Dit werkt met muis &amp; touchscreen. Op een iPad kun je de pagina aan je beginscherm toevoegen zodat het als app voelt.
+  </p>
+</div>
+
+<script>
+  // Lijsten met ionen
+  const ionsSimple = [
+    { name: "Zilver-ion",      formula: "Ag⁺"   },
+    { name: "Aluminium-ion",   formula: "Al³⁺"  },
+    { name: "Barium-ion",      formula: "Ba²⁺"  },
+    { name: "Calcium-ion",     formula: "Ca²⁺"  },
+    { name: "Koper-ion",       formula: "Cu²⁺"  },
+    { name: "IJzer(II)-ion",   formula: "Fe²⁺"  },
+    { name: "IJzer(III)-ion",  formula: "Fe³⁺"  },
+    { name: "Waterstof-ion",   formula: "H⁺"    },
+    { name: "Kalium-ion",      formula: "K⁺"    },
+    { name: "Magnesium-ion",   formula: "Mg²⁺"  },
+    { name: "Natrium-ion",     formula: "Na⁺"   },
+    { name: "Lood-ion",        formula: "Pb²⁺"  },
+    { name: "Tin-ion",         formula: "Sn²⁺"  },
+    { name: "Zink-ion",        formula: "Zn²⁺"  },
+    { name: "Bromide-ion",     formula: "Br⁻"   },
+    { name: "Chloride-ion",    formula: "Cl⁻"   },
+    { name: "Fluoride-ion",    formula: "F⁻"    },
+    { name: "Jodide-ion",      formula: "I⁻"    },
+    { name: "Oxide-ion",       formula: "O²⁻"   },
+    { name: "Sulfide-ion",     formula: "S²⁻"   }
+  ];
+
+  const ionsComplex = [
+    { name: "Carbonaat-ion",   formula: "CO₃²⁻" },
+    { name: "Nitraat-ion",     formula: "NO₃⁻"  },
+    { name: "Hydroxide-ion",   formula: "OH⁻"   },
+    { name: "Fosfaat-ion",     formula: "PO₄³⁻" },
+    { name: "Sulfaat-ion",     formula: "SO₄²⁻" },
+    { name: "Ammonium-ion",    formula: "NH₄⁺"  }
+  ];
+
+  const formulasContainer = document.getElementById("formulasContainer");
+  const namesContainer    = document.getElementById("namesContainer");
+  const feedback          = document.getElementById("feedback");
+  const modeSelect        = document.getElementById("modeSelect");
+  const countSelect       = document.getElementById("countSelect");
+  const newRoundBtn       = document.getElementById("newRoundBtn");
+  const checkBtn          = document.getElementById("checkBtn");
+
+  let currentPairs = [];
+  let draggedEl = null;
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function getPool() {
+    if (modeSelect.value === "simple") return ionsSimple.slice();
+    if (modeSelect.value === "complex") return ionsComplex.slice();
+    return ionsSimple.concat(ionsComplex);
+  }
+
+  function newRound() {
+    feedback.textContent = "";
+    formulasContainer.innerHTML = "";
+    namesContainer.innerHTML = "";
+
+    const pool = getPool();
+    shuffle(pool);
+
+    const n = Math.min(parseInt(countSelect.value, 10), pool.length);
+    currentPairs = pool.slice(0, n);
+
+    const formulas = currentPairs.map((ion, index) => ({
+      id: "ion-" + index,
+      formula: ion.formula
+    }));
+    const names = currentPairs.map((ion, index) => ({
+      id: "ion-" + index,
+      name: ion.name
+    }));
+
+    shuffle(formulas);
+    shuffle(names);
+
+    // Formules (bolletjes)
+    formulas.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "bubble";
+      div.textContent = item.formula;
+      div.setAttribute("draggable", "true");
+      div.dataset.ionId = item.id;
+      addDragHandlers(div);
+      formulasContainer.appendChild(div);
+    });
+
+    // Namen + dropzones
+    names.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "dropzone";
+      row.dataset.ionId = item.id;
+
+      const nameSpan = document.createElement("div");
+      nameSpan.className = "name";
+      nameSpan.textContent = item.name;
+
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      slot.textContent = "sleep formule hier";
+      slot.dataset.ionId = item.id;
+
+      row.appendChild(nameSpan);
+      row.appendChild(slot);
+      addDropHandlers(row);
+      namesContainer.appendChild(row);
+    });
+  }
+
+  function addDragHandlers(el) {
+    // Muis / standaard drag & drop
+    el.addEventListener("dragstart", e => {
+      draggedEl = el;
+      e.dataTransfer.setData("text/plain", el.dataset.ionId);
+    });
+
+    el.addEventListener("dragend", () => {
+      draggedEl = null;
+      document.querySelectorAll(".dropzone")
+        .forEach(z => z.classList.remove("highlight"));
+    });
+
+    // Eenvoudige touch-ondersteuning
+    el.addEventListener("touchstart", () => {
+      draggedEl = el;
+      el.classList.add("dragging");
+    });
+
+    el.addEventListener("touchend", () => {
+      el.classList.remove("dragging");
+      draggedEl = null;
+    });
+  }
+
+  function addDropHandlers(zone) {
+    // Muis
+    zone.addEventListener("dragover", e => {
+      e.preventDefault();
+      zone.classList.add("highlight");
+    });
+
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("highlight");
+    });
+
+    zone.addEventListener("drop", e => {
+      e.preventDefault();
+      zone.classList.remove("highlight");
+      const ionId = e.dataTransfer.getData("text/plain");
+      placeBubbleInZone(ionId, zone);
+    });
+
+    // Touch: tik op de zone terwijl er een bubble "actief" is
+    zone.addEventListener("touchstart", e => {
+      if (draggedEl) {
+        placeBubbleInZone(draggedEl.dataset.ionId, zone);
+        e.preventDefault();
+      }
+    });
+  }
+
+  function placeBubbleInZone(ionId, zone) {
+    if (!ionId) return;
+    const slot = zone.querySelector(".slot");
+    if (!slot) return;
+
+    const bubble = Array.from(document.querySelectorAll(".bubble"))
+      .find(b => b.dataset.ionId === ionId);
+    if (!bubble) return;
+
+    // Vorige slot leegmaken (als die er was)
+    const previousSlot = bubble.parentElement;
+    if (previousSlot && previousSlot !== formulasContainer) {
+      previousSlot.classList.remove("filled");
+      previousSlot.textContent = "sleep formule hier";
+    }
+
+    slot.innerHTML = "";
+    slot.appendChild(bubble);
+    slot.classList.add("filled");
+  }
+
+  function checkAnswers() {
+    let correct = 0;
+    const total = currentPairs.length;
+
+    document.querySelectorAll(".dropzone").forEach(zone => {
+      const expectedId = zone.dataset.ionId;
+      const slot = zone.querySelector(".slot");
+      zone.classList.remove("correct", "incorrect");
+
+      if (!slot) return;
+      const bubble = slot.querySelector(".bubble");
+
+      if (bubble && bubble.dataset.ionId === expectedId) {
+        zone.classList.add("correct");
+        correct++;
+      } else {
+        zone.classList.add("incorrect");
+      }
+    });
+
+    feedback.textContent = `Je hebt ${correct} van de ${total} goed.`;
+  }
+
+  newRoundBtn.addEventListener("click", newRound);
+  checkBtn.addEventListener("click", checkAnswers);
+  modeSelect.addEventListener("change", newRound);
+  countSelect.addEventListener("change", newRound);
+
+  // Start meteen met een oefening
+  newRound();
+</script>
+</body>
+</html>
